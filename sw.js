@@ -1,6 +1,6 @@
-// Guitar Game CCB — Service Worker v3.0
+// Guitar Game CCB — Service Worker v4.0
 // Mude o número do CACHE_NAME a CADA publicação nova no GitHub.
-const CACHE_NAME = 'guitar-game-ccb-v3';
+const CACHE_NAME = 'guitar-game-ccb-v4';
 const ASSETS = [
   './index.html',
   './manifest.json',
@@ -41,7 +41,7 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE_NAME).then(c => c.put(event.request, clone));
         }
         return res;
-      }).catch(() => caches.match(event.request))
+      }).catch(() => caches.match(event.request).then(r => r || caches.match('./index.html')))
     );
     return;
   }

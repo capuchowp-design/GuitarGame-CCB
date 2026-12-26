@@ -8,8 +8,20 @@
 <meta name="theme-color" content="#04040e">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<script>
+/* Modo leve (padrão Violino/Piano): automático em aparelho fraco, botão ⚡ ou ?lite=1 */
+window.LITE=(function(){try{
+  var q=new URLSearchParams(location.search).get('lite');
+  if(q==='1')return true; if(q==='0')return false;
+  var saved=localStorage.getItem('guitar-game-lite');
+  if(saved==='1')return true; if(saved==='0')return false;
+  return (navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
+}catch(e){return false;}})();
+if(window.LITE)document.documentElement.classList.add('lite');
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+html.lite *,html.lite *::before,html.lite *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 :root{
   --c0:#ff4466; --c1:#ff8800; --c2:#ffdd00; --c3:#44dd44; --c4:#44aaff; --c5:#cc44ff;
@@ -227,6 +239,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-famil
 
   <!-- Botões extras -->
   <div class="extra-btns">
+<button class="btn-install" id="btnLite" type="button">⚡ Modo leve</button>
 <button class="btn-pix" id="btnPix">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
       PIX
@@ -638,6 +651,7 @@ function beginPlay() {
 // ══════════════════════════════════════════════════════
 // LOOP PRINCIPAL
 // ══════════════════════════════════════════════════════
+let _lastDraw=0; /* modo leve: desenho a ~30 quadros/s; tempo/acerto continuam a cada quadro */
 function gameLoop(ts) {
   if (!playing || paused) { animId=requestAnimationFrame(gameLoop); return; }
   const dt = lastTS ? Math.min((ts-lastTS)/1000, 0.05) : 0.016;
@@ -669,7 +683,7 @@ function gameLoop(ts) {
   const pct = Math.max(0, curTime) / tMax * 100;
   document.getElementById('progressFill').style.width = Math.min(100,pct)+'%';
 
-  draw();
+  if(!window.LITE||ts-_lastDraw>=33){_lastDraw=ts;draw();}
 
   // Fim da música
   if (curTime > tMax + 1.5) { endGame(); return; }
@@ -681,7 +695,7 @@ function gameLoop(ts) {
 // CANVAS E DESENHO
 // ══════════════════════════════════════════════════════
 function resizeCanvas() {
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, window.LITE ? 1.5 : 3);
   W = canvas.offsetWidth; H = canvas.offsetHeight;
   canvas.width  = W * dpr; canvas.height = H * dpr;
   ctx.scale(dpr, dpr);
@@ -773,7 +787,7 @@ function drawHitZone() {
     const col=STR_COLS[s];
     const pressed=strPressed[s];
 
-    ctx.shadowColor=col; ctx.shadowBlur= pressed?30:10;
+    ctx.shadowColor=col; ctx.shadowBlur= window.LITE?0:(pressed?30:10);
     // Anel
     ctx.beginPath(); ctx.arc(cx,HIT_Y,pressed?20:16,0,Math.PI*2);
     ctx.strokeStyle=col; ctx.lineWidth=pressed?3:2; ctx.stroke();
@@ -799,7 +813,7 @@ function drawNotes() {
     const r = 10 + 12*prog;
 
     // Brilho
-    ctx.shadowColor=col; ctx.shadowBlur=12+18*prog;
+    ctx.shadowColor=col; ctx.shadowBlur=window.LITE?0:(12+18*prog);
 
     // Corpo
     const ng=ctx.createRadialGradient(cx-r*.3,y-r*.3,0,cx,y,r);
@@ -835,7 +849,7 @@ function drawParticles() {
 function drawHitAnims() {
   for(const h of hitAnims){
     ctx.globalAlpha=Math.min(1,h.life);
-    ctx.shadowColor=h.color; ctx.shadowBlur=20;
+    ctx.shadowColor=h.color; ctx.shadowBlur=window.LITE?0:(20);
     ctx.fillStyle=h.color;
     ctx.font=`900 ${Math.round(h.size+(1-h.life)*6)}px Orbitron,monospace`;
     ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -954,7 +968,7 @@ document.addEventListener('keyup',ev=>{
 // EFEITOS VISUAIS
 // ══════════════════════════════════════════════════════
 function spawnHitParticles(x, y, col) {
-  for(let i=0;i<12;i++){
+  for(let i=0;i<(window.LITE?4:12);i++){
     const a=(Math.PI*2*i/12)+Math.random()*.5;
     const sp=80+Math.random()*120;
     particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-60,r:3+Math.random()*3,color:col,life:1});
@@ -1240,6 +1254,14 @@ paintVersionBar();
 renderSongList();
 loadHinoIndex();
 renderScores();
+</script>
+<script>
+/* Modo leve: botão ⚡ guarda a escolha e reinicia (sem o ?lite= da visita) */
+(function(){var b=document.getElementById('btnLite');if(!b)return;
+  b.textContent=window.LITE?'⚡ Modo leve: ligado':'⚡ Modo leve: desligado';
+  b.title=window.LITE?'Modo leve ligado (celular fraco) — tocar para desligar':'Modo leve desligado — tocar para ligar';
+  b.onclick=function(){try{localStorage.setItem('guitar-game-lite',window.LITE?'0':'1');}catch(e){}
+    try{var u=new URL(location.href);u.searchParams.delete('lite');location.href=u.toString();}catch(e){location.reload();}};})();
 </script>
 </body>
 </html>

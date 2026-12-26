@@ -19,3 +19,7 @@ O tom já vem ajustado para ficar nas primeiras casas (ex.: hino 1 de Mi♭ para
 ## Publicação
 - Suba **todos** os arquivos e a pasta `hinos` no GitHub (o workflow do APK copia a pasta para dentro do app).
 - A cada versão nova, mude `CACHE_NAME` em `sw.js`.
+
+## Modo leve e offline
+- **Modo leve ⚡**: liga sozinho em celular fraco (memória ≤ 2 GB ou ≤ 4 núcleos), pelo botão ⚡ na tela inicial ou com `?lite=1` no endereço (`?lite=0` desliga naquela visita). Desliga animações/sombras/backdrop, limita a resolução do desenho (DPR ≤ 1,5), reduz as partículas de acerto e desenha a ~30 quadros/s — o tempo da música e a janela de acerto não mudam.
+- **Offline**: o som é sintetizado no aparelho (sem arquivos de áudio). A página e a lista de hinos ficam em cache pelo service worker e cada hino aberto fica guardado para jogar offline depois.
